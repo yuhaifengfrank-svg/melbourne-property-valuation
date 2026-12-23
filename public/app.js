@@ -308,7 +308,7 @@ function buildEnteredAddress() {
 }
 
 function looksLikeStreetOnly(text) {
-  const streetSuffixes = /\b(street|avenue|road|grove|drive|court|crescent|parade|place|lane|pde|rd|st|dr|crt|hwy|tce|wy|bvd|cl|ct|gdn|grn|gr|pkwy|pl|pt|sq|trc|close|circuit|gate|way|rise|view|vale|ridge)\b$/i;
+  const streetSuffixes = /\b(street|avenue|road|grove|drive|court|crescent|parade|place|lane|highway|boulevard|terrace|pde|rd|st|dr|crt|hwy|tce|wy|bvd|cl|ct|gdn|grn|gr|pkwy|pl|pt|sq|trc|close|circuit|gate|way|rise|view|vale|ridge)\b$/i;
   if (/^\d+$/.test(text.trim())) return true;
   if (streetSuffixes.test(text.trim())) return true;
   return false;
@@ -1102,7 +1102,7 @@ function getAddressSignature(value) {
   const unitNumber = slashMatch?.[1] || apartmentMatch?.[1] || unitMatch?.[1] || "";
   const unitWordStartsAddress = Boolean(normalized.match(/^unit\s+\d+\s+[a-z]+/));
   const ambiguousUnitAsStreetNumber = unitWordStartsAddress && unitNumber === streetNumber;
-  const hasApartmentSignal = /\bapartment\b|\bapt\b|\bflat\b|\blevel\s+\d+\b|^\s*\d{3,5}\s*\//.test(normalized);
+  const hasApartmentSignal = /\bapartment\b|\bapt\b|\bflat\b|\blevel\s+\d+\b|^\s*(?:\d{3,5}|[a-z]\d+[a-z]?)\s*\//.test(normalized);
   const hasUnitSignal = /\bunit\b|\b\d+\s*\/\s*\d+\b|\bapartment\b|\bapt\b|\bflat\b/.test(normalized);
 
   return {
@@ -1272,6 +1272,7 @@ function inferPropertyTypeFromAddress(address, directAddressMatch = null, select
   if (signature.hasApartmentSignal) return "Apartment";
 
   if (signature.hasUnitSignal) {
+    if (isAttachedOrStrataType(selectedType)) return selectedType;
     const sameComplexType = valuations
       .map((item) => {
         if (!isAttachedOrStrataType(item.type)) return null;

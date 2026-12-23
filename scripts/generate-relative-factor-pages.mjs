@@ -17,6 +17,8 @@ const definitions = [
   { key: "school-zone", label: "Schools", icon: "🏫", raw: (row) => positive(row.school_score) },
   { key: "supply-constrained", label: "Supply", icon: "🏗️", raw: supplySignal },
 ];
+const homePath = path.resolve('public/index.html');
+const homepageLists = [];
 
 for (const definition of definitions) {
   const rawValues = rows.map(definition.raw);
@@ -41,7 +43,18 @@ for (const definition of definitions) {
     definition,
     true,
   );
+  if (definition.key !== 'supply-constrained') {
+    homepageLists.push(`<div class="opp-preview-mini-list">\n${ranked.slice(0, 3).map(({ row, score }, index) => {
+      const slug = String(row.suburb).toLowerCase().replace(/[\s.]+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-');
+      return `                <a href="/suburb/${slug}-vic.html" class="opp-preview-item">\n                  <span class="opp-preview-rank">${index + 1}</span>\n                  <span class="opp-preview-name">${escapeHtml(titleCase(row.suburb))}</span>\n                  <span class="opp-preview-score">${score}/100</span>\n                </a>`;
+    }).join('\n')}\n              </div>`);
+  }
 }
+
+let homepageIndex = 0;
+const home = fs.readFileSync(homePath, 'utf8').replace(/<div class="opp-preview-mini-list">[\s\S]*?<\/div>/g, () => homepageLists[homepageIndex++] || '');
+if (homepageIndex !== homepageLists.length) throw new Error('Homepage ranking count mismatch');
+fs.writeFileSync(homePath, home);
 
 function updatePage(filePath, ranked, definition, research) {
   let html = fs.readFileSync(filePath, "utf8");
